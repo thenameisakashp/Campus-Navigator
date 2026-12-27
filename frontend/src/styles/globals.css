@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #05070F;
+  --color-navy-900: #0A0F1D;
+  --color-navy-800: #111827;
+  --color-navy-700: #1F2937;
+  --color-electric-500: #3B82F6;
+  --color-electric-600: #2563EB;
+  --color-cyan-400: #22D3EE;
+  --color-cyan-500: #06B6D4;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-navy-900 text-white font-sans antialiased;
+    overflow-x: hidden;
+  }
+}

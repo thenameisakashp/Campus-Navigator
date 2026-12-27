@@ -1,0 +1,35 @@
+from flask import Flask
+from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
+from flask_jwt_extended import JWTManager
+from flask_cors import CORS
+from backend.config import Config
+
+db = SQLAlchemy()
+migrate = Migrate()
+jwt = JWTManager()
+
+def create_app(config_class=Config):
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+    jwt.init_app(app)
+    CORS(app)
+
+    from backend.app.routes.auth import auth_bp
+    from backend.app.routes.locations import locations_bp
+    from backend.app.routes.events import events_bp
+    from backend.app.routes.admin import admin_bp
+    from backend.app.routes.navigation import navigation_bp
+    from backend.app.routes.users import users_bp
+
+    app.register_blueprint(auth_bp, url_prefix='/api/auth')
+    app.register_blueprint(users_bp, url_prefix='/api/users')
+    app.register_blueprint(locations_bp, url_prefix='/api/locations')
+    app.register_blueprint(events_bp, url_prefix='/api/events')
+    app.register_blueprint(admin_bp, url_prefix='/api/admin')
+    app.register_blueprint(navigation_bp, url_prefix='/api/navigation')
+
+    return app
