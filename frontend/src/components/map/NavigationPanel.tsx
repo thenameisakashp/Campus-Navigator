@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, ArrowRight, ArrowLeftRight, X, Navigation, Loader2, AlertCircle, MapPin, Footprints, Clock, Route } from 'lucide-react';
+import { Search, ArrowLeftRight, X, Navigation, Loader2, AlertCircle, MapPin, Footprints, Clock, Route } from 'lucide-react';
 import { type Location } from '@/types/location';
 import { api } from '@/api/client';
 import { toast } from 'react-hot-toast';
@@ -19,14 +19,6 @@ interface RouteData {
   duration: number;
   geometry: { type: string; coordinates: [number, number][] };
   steps: RouteStep[];
-}
-
-interface NavLocation {
-  id: number;
-  name: string;
-  category: string;
-  latitude: number;
-  longitude: number;
 }
 
 interface NavigationPanelProps {
@@ -76,16 +68,9 @@ export const NavigationPanel: React.FC<NavigationPanelProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [route, setRoute] = useState<RouteData | null>(null);
-  const [navLocations, setNavLocations] = useState<NavLocation[]>([]);
-  const [expanded, setExpanded] = useState(false);
+const [expanded, setExpanded] = useState(false);
   const [navigating, setNavigating] = useState(false);
   const watchRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    api.get<NavLocation[]>('/navigation/locations')
-      .then((res) => setNavLocations(Array.isArray(res.data) ? res.data : []))
-      .catch(() => setNavLocations([]));
-  }, []);
 
   const searchLocations = useCallback((q: string): Location[] => {
     if (!q.trim()) return [];
@@ -186,7 +171,7 @@ export const NavigationPanel: React.FC<NavigationPanelProps> = ({
       return;
     }
     const id = navigator.geolocation.watchPosition(
-      (pos) => {
+      () => {
         // Progress tracking could be added here with real GPS
       },
       (err) => {
@@ -420,5 +405,3 @@ export const NavigationPanel: React.FC<NavigationPanelProps> = ({
     </div>
   );
 };
-PYEOF
-echo done
