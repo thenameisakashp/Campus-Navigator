@@ -10,6 +10,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { StudentDashboard } from './pages/dashboard/StudentDashboard';
 import { AdminDashboard } from './pages/dashboard/AdminDashboard';
+import { CampusManagementPage } from './pages/admin/CampusManagementPage';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 
 export const App: React.FC = () => {
@@ -47,6 +48,15 @@ export const App: React.FC = () => {
             </ProtectedRoute>
           }
           path="/admin"
+        />
+
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <CampusManagementPage />
+            </ProtectedRoute>
+          }
+          path="/admin/campuses"
         />
       </Routes>
     </BrowserRouter>
