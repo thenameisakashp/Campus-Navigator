@@ -25,16 +25,21 @@ def create_app(config_class=Config):
     from backend.app.routes.navigation import navigation_bp
     from backend.app.routes.users import users_bp
     from backend.app.routes.campuses import campuses_bp
+    from backend.app.routes.buildings import buildings_bp
+    from backend.app.routes.dashboard import dashboard_bp
+    from backend.app.routes.analytics import analytics_bp
     from backend.app.routes.gallery import gallery_bp
     from backend.app.routes.notifications import notifications_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(users_bp, url_prefix='/api/users')
     app.register_blueprint(campuses_bp, url_prefix='/api/campuses')
+    app.register_blueprint(buildings_bp, url_prefix='/api/v1')
+    app.register_blueprint(dashboard_bp, url_prefix='/api')
+    app.register_blueprint(analytics_bp, url_prefix='/api')
     app.register_blueprint(locations_bp, url_prefix='/api/locations')
     app.register_blueprint(events_bp, url_prefix='/api/events')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
-    app.register_blueprint(navigation_bp, url_prefix='/api/navigation')
     app.register_blueprint(gallery_bp, url_prefix='/api/gallery')
     app.register_blueprint(notifications_bp, url_prefix='/api/notifications')
 

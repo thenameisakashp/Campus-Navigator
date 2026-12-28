@@ -4,6 +4,7 @@ from backend.app.models.event import Event, EventCategory, EventImage, EventRegi
 from backend.app.models.gallery import GallerySubmission, GalleryLike, GalleryComment, Favorite
 from backend.app.models.notification import Notification, Announcement
 from backend.app.models.activity import Search, UserActivity
+from backend.app.models.analytics import NavigationEvent
 
 __all__ = [
     'User', 'Role',
@@ -12,4 +13,5 @@ __all__ = [
     'GallerySubmission', 'GalleryLike', 'GalleryComment', 'Favorite',
     'Notification', 'Announcement',
     'Search', 'UserActivity',
+    'NavigationEvent',
 ]
