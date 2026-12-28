@@ -24,11 +24,13 @@ def create_app(config_class=Config):
     from backend.app.routes.admin import admin_bp
     from backend.app.routes.navigation import navigation_bp
     from backend.app.routes.users import users_bp
+    from backend.app.routes.campuses import campuses_bp
     from backend.app.routes.gallery import gallery_bp
     from backend.app.routes.notifications import notifications_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(users_bp, url_prefix='/api/users')
+    app.register_blueprint(campuses_bp, url_prefix='/api/campuses')
     app.register_blueprint(locations_bp, url_prefix='/api/locations')
     app.register_blueprint(events_bp, url_prefix='/api/events')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
