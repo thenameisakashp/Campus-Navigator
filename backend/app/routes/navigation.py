@@ -98,5 +98,3 @@ def nav_route():
         'profile': OSRM_PROFILE,
         'routes': routes,
     }), 200
-PYEOF
-echo done

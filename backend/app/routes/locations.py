@@ -64,5 +64,3 @@ def get_campuses():
         'longitude': c.longitude,
         'default_zoom': c.default_zoom,
     } for c in campuses]), 200
-PYEOF
-echo done

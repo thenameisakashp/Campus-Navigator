@@ -24,6 +24,8 @@ def create_app(config_class=Config):
     from backend.app.routes.admin import admin_bp
     from backend.app.routes.navigation import navigation_bp
     from backend.app.routes.users import users_bp
+    from backend.app.routes.gallery import gallery_bp
+    from backend.app.routes.notifications import notifications_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(users_bp, url_prefix='/api/users')
@@ -31,5 +33,7 @@ def create_app(config_class=Config):
     app.register_blueprint(events_bp, url_prefix='/api/events')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
     app.register_blueprint(navigation_bp, url_prefix='/api/navigation')
+    app.register_blueprint(gallery_bp, url_prefix='/api/gallery')
+    app.register_blueprint(notifications_bp, url_prefix='/api/notifications')
 
     return app

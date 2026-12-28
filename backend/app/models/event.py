@@ -17,15 +17,30 @@ class Event(db.Model):
     location_id = db.Column(db.Integer, db.ForeignKey('locations.id'))
     category_id = db.Column(db.Integer, db.ForeignKey('event_categories.id'))
     poster_url = db.Column(db.String(255))
-    registration_link = db.Column(db.String(255))
-    is_published = db.Column(db.Boolean, default=True)
+    organizer = db.Column(db.String(100))
+    registration_deadline = db.Column(db.DateTime)
+    capacity = db.Column(db.Integer) # null means unlimited
+    is_published = db.Column(db.Boolean, default=False)
+    status = db.Column(db.String(20), default='upcoming') # upcoming, ongoing, completed, cancelled
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     # Relationships
+    location = db.relationship('Location', backref='events', lazy='select')
     images = db.relationship('EventImage', backref='event', lazy=True, cascade='all, delete-orphan')
+    registrations = db.relationship('EventRegistration', backref='event', lazy=True, cascade='all, delete-orphan')
 
 class EventImage(db.Model):
     __tablename__ = 'event_images'
     id = db.Column(db.Integer, primary_key=True)
     image_url = db.Column(db.String(255), nullable=False)
     event_id = db.Column(db.Integer, db.ForeignKey('events.id'), nullable=False)
+
+class EventRegistration(db.Model):
+    __tablename__ = 'event_registrations'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    event_id = db.Column(db.Integer, db.ForeignKey('events.id'), nullable=False)
+    registered_at = db.Column(db.DateTime, default=datetime.utcnow)
+    status = db.Column(db.String(20), default='confirmed') # confirmed, cancelled
+
+    __table_args__ = (db.UniqueConstraint('user_id', 'event_id', name='_user_event_uc'),)
