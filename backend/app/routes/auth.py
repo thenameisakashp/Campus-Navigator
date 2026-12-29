@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import create_access_token, create_refresh_token, jwt_required, get_jwt_identity, get_jwt
 from backend.app import db
 from backend.app.models.user import User, Role, Token
+from backend.app.services.audit_service import log_authentication_event
 from functools import wraps
 
 auth_bp = Blueprint('auth', __name__)
@@ -49,6 +50,13 @@ def register():
     new_user.set_password(password)
     db.session.add(new_user)
     db.session.commit()
+    log_authentication_event(
+        action='USER_REGISTER',
+        user=new_user,
+        status='SUCCESS',
+        description=f'User registered: {new_user.email}',
+    )
+    db.session.commit()
     return jsonify({"msg": "User created"}), 201
 
 @auth_bp.route('/refresh', methods=['POST'])
@@ -57,6 +65,13 @@ def refresh():
     current_user_id = get_jwt_identity()
     new_access_token = create_access_token(identity=str(current_user_id))
     user = User.query.get(current_user_id)
+    log_authentication_event(
+        action='AUTH_TOKEN_REFRESH',
+        user=user,
+        status='SUCCESS',
+        description='Token refreshed',
+    )
+    db.session.commit()
     return jsonify(access_token=new_access_token, user=user.to_dict()), 200
 
 @auth_bp.route('/logout', methods=['POST'])
@@ -72,6 +87,13 @@ def logout():
         token = Token.query.filter_by(user_id=user_id, type='refresh', revoked=False).first()
     if token:
         token.revoked = True
+        db.session.commit()
+        log_authentication_event(
+            action='AUTH_LOGOUT',
+            user_id=get_jwt_identity(),
+            status='SUCCESS',
+            description='User logged out',
+        )
         db.session.commit()
     return jsonify({"msg": "Logged out successfully"}), 200
 
@@ -96,5 +118,20 @@ def login():
         )
         db.session.add(token_record)
         db.session.commit()
+        log_authentication_event(
+            action='AUTH_LOGIN',
+            user=user,
+            status='SUCCESS',
+            description=f'User logged in: {user.email}',
+        )
+        db.session.commit()
         return jsonify(access_token=access_token, refresh_token=refresh_token, user=user.to_dict()), 200
+    # Log failed authentication attempt
+    log_authentication_event(
+        action='AUTH_LOGIN_FAILED',
+        user_id=get_jwt_identity() if get_jwt_identity() else None,
+        status='FAILURE',
+        description=f'Failed login attempt for {identifier or "unknown user"}',
+    )
+    db.session.commit()
     return jsonify({"msg": "Bad username or password"}), 401

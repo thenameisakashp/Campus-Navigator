@@ -5,6 +5,7 @@ from backend.app.models.gallery import GallerySubmission, GalleryLike, GalleryCo
 from backend.app.models.notification import Notification, Announcement
 from backend.app.models.activity import Search, UserActivity
 from backend.app.models.analytics import NavigationEvent
+from backend.app.models.audit import AuditLog
 
 __all__ = [
     'User', 'Role',
@@ -14,4 +15,5 @@ __all__ = [
     'Notification', 'Announcement',
     'Search', 'UserActivity',
     'NavigationEvent',
+    'AuditLog',
 ]

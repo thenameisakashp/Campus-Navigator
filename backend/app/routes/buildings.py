@@ -6,6 +6,11 @@ from backend.app.models.location import (
 )
 from backend.app.models.user import User
 from backend.app.routes.auth import role_required
+from backend.app.services.audit_service import (
+    log_building_activity,
+    log_campus_activity,
+    log_verification_activity,
+)
 from sqlalchemy import or_
 
 buildings_bp = Blueprint('buildings', __name__)
@@ -166,6 +171,16 @@ def create_building(campus_id):
     )
     db.session.add(building)
     db.session.commit()
+    log_building_activity(
+        action='BUILDING_CREATE',
+        campus_id=campus_id,
+        building=building,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Building created: {building.building_name} ({campus_id})',
+        old_values=None,
+        new_values={'building_id': building.id, 'building_name': building.building_name},
+    )
     return jsonify(_building_payload(building)), 201
 
 
@@ -236,6 +251,16 @@ def update_building(building_id):
                 return jsonify({"msg": "Invalid rooftop longitude"}), 400
 
     db.session.commit()
+    log_building_activity(
+        action='BUILDING_UPDATE',
+        campus_id=building.campus_id,
+        building=building,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Building updated: {building.building_name} (id={building.id})',
+        old_values=None,  # Would need snapshot of previous values
+        new_values={'building_id': building.id, 'building_name': building.building_name},
+    )
     return jsonify({"msg": "Building updated successfully"}), 200
 
 
@@ -243,10 +268,21 @@ def update_building(building_id):
 @role_required(['Super Admin'])
 def delete_building(building_id):
     building = Building.query.get_or_404(building_id)
+    current_user = User.query.get(get_jwt_identity())
     if building.floors:
         return jsonify({"msg": "Cannot delete building with existing floors. Remove floors first."}), 400
     db.session.delete(building)
     db.session.commit()
+    log_building_activity(
+        action='BUILDING_DELETE',
+        campus_id=building.campus_id,
+        building=building,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Building deleted: {building.building_name} (id={building.id})',
+        old_values={'building_id': building.id, 'building_name': building.building_name},
+        new_values=None,
+    )
     return jsonify({"msg": "Building deleted successfully"}), 200
 
 
@@ -273,6 +309,15 @@ def verify_building(building_id):
     building.rejection_reason = data.get('rejection_reason') if status == 'Rejected' else None
     building.last_verification_update = datetime.utcnow()
     db.session.commit()
+    log_verification_activity(
+        action='BUILDING_VERIFY',
+        campus_id=building.campus_id,
+        entity_type='Building',
+        entity_id=building.id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Building verification: {building.building_name} -> {status}',
+    )
     return jsonify({"msg": f"Building {status.lower()}", "verification_status": building.verification_status}), 200
 
 
@@ -314,6 +359,15 @@ def create_floor(building_id):
     )
     db.session.add(floor)
     db.session.commit()
+    log_campus_activity(
+        action='FLOOR_CREATE',
+        campus_id=building.campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Floor created: floor {floor.floor_number} in building {building_id}',
+        old_values=None,
+        new_values={'floor_id': floor.id, 'floor_number': floor.floor_number, 'building_id': building_id},
+    )
     return jsonify(floor.to_dict()), 201
 
 
@@ -339,6 +393,15 @@ def update_floor(floor_id):
     if 'floor_name' in data: floor.floor_name = data['floor_name']
     if 'floor_description' in data: floor.floor_description = data['floor_description']
     db.session.commit()
+    log_campus_activity(
+        action='FLOOR_UPDATE',
+        campus_id=building.campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Floor updated: floor {floor.floor_number} in building {building_id}',
+        old_values=None,
+        new_values={'floor_id': floor.id, 'floor_number': floor.floor_number},
+    )
     return jsonify({"msg": "Floor updated successfully"}), 200
 
 
@@ -346,10 +409,21 @@ def update_floor(floor_id):
 @role_required(['Super Admin'])
 def delete_floor(floor_id):
     floor = Floor.query.get_or_404(floor_id)
+    building = Building.query.get(floor.building_id)
+    current_user = User.query.get(get_jwt_identity())
     if floor.rooms:
         return jsonify({"msg": "Cannot delete floor with existing rooms. Remove rooms first."}), 400
     db.session.delete(floor)
     db.session.commit()
+    log_campus_activity(
+        action='FLOOR_DELETE',
+        campus_id=building.campus_id if building else None,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Floor deleted: floor {floor.floor_number} in building {floor.building_id}',
+        old_values={'floor_id': floor.id, 'floor_number': floor.floor_number},
+        new_values=None,
+    )
     return jsonify({"msg": "Floor deleted successfully"}), 200
 
 
@@ -396,6 +470,15 @@ def create_room(floor_id):
     )
     db.session.add(room)
     db.session.commit()
+    log_campus_activity(
+        action='ROOM_CREATE',
+        campus_id=building.campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Room created: room {room.room_number} on floor {floor_id}',
+        old_values=None,
+        new_values={'room_id': room.id, 'room_number': room.room_number, 'floor_id': floor_id},
+    )
     return jsonify(room.to_dict()), 201
 
 
@@ -427,6 +510,15 @@ def update_room(room_id):
     if 'accessibility_information' in data: room.accessibility_information = data['accessibility_information']
     if 'is_active' in data: room.is_active = bool(data['is_active'])
     db.session.commit()
+    log_campus_activity(
+        action='ROOM_UPDATE',
+        campus_id=building.campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Room updated: room {room.room_number} on floor {floor_id}',
+        old_values=None,
+        new_values={'room_id': room.id, 'room_number': room.room_number},
+    )
     return jsonify({"msg": "Room updated successfully"}), 200
 
 
@@ -434,8 +526,20 @@ def update_room(room_id):
 @role_required(['Super Admin'])
 def delete_room(room_id):
     room = Room.query.get_or_404(room_id)
+    floor = Floor.query.get(room.floor_id)
+    building = Building.query.get(floor.building_id) if floor else None
+    current_user = User.query.get(get_jwt_identity())
     db.session.delete(room)
     db.session.commit()
+    log_campus_activity(
+        action='ROOM_DELETE',
+        campus_id=building.campus_id if building else None,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Room deleted: room {room.room_number} (id={room.id})',
+        old_values={'room_id': room.id, 'room_number': room.room_number},
+        new_values=None,
+    )
     return jsonify({"msg": "Room deleted successfully"}), 200
 
 
@@ -479,6 +583,15 @@ def create_department(campus_id):
     )
     db.session.add(dept)
     db.session.commit()
+    log_campus_activity(
+        action='DEPARTMENT_CREATE',
+        campus_id=campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Department created: {dept.department_name}',
+        old_values=None,
+        new_values={'department_id': dept.id, 'department_name': dept.department_name},
+    )
     return jsonify(dept.to_dict()), 201
 
 
@@ -508,6 +621,15 @@ def update_department(dept_id):
         dept.building_id = bid
     if 'is_active' in data: dept.is_active = bool(data['is_active'])
     db.session.commit()
+    log_campus_activity(
+        action='DEPARTMENT_UPDATE',
+        campus_id=dept.campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Department updated: {dept.department_name} (id={dept.id})',
+        old_values=None,
+        new_values={'department_id': dept.id, 'department_name': dept.department_name},
+    )
     return jsonify({"msg": "Department updated successfully"}), 200
 
 
@@ -515,8 +637,18 @@ def update_department(dept_id):
 @role_required(['Super Admin'])
 def delete_department(dept_id):
     dept = Department.query.get_or_404(dept_id)
+    current_user = User.query.get(get_jwt_identity())
     db.session.delete(dept)
     db.session.commit()
+    log_campus_activity(
+        action='DEPARTMENT_DELETE',
+        campus_id=dept.campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Department deleted: {dept.department_name} (id={dept.id})',
+        old_values={'department_id': dept.id, 'department_name': dept.department_name},
+        new_values=None,
+    )
     return jsonify({"msg": "Department deleted successfully"}), 200
 
 
@@ -601,6 +733,15 @@ def create_facility():
     )
     db.session.add(facility)
     db.session.commit()
+    log_campus_activity(
+        action='FACILITY_CREATE',
+        campus_id=campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Facility created: {facility.facility_name}',
+        old_values=None,
+        new_values={'facility_id': facility.id, 'facility_name': facility.facility_name},
+    )
     return jsonify(facility.to_dict()), 201
 
 
@@ -663,6 +804,15 @@ def update_facility(facility_id):
                 return jsonify({"msg": "Invalid longitude"}), 400
 
     db.session.commit()
+    log_campus_activity(
+        action='FACILITY_UPDATE',
+        campus_id=facility.campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Facility updated: {facility.facility_name} (id={facility.id})',
+        old_values=None,
+        new_values={'facility_id': facility.id, 'facility_name': facility.facility_name},
+    )
     return jsonify({"msg": "Facility updated successfully"}), 200
 
 
@@ -670,8 +820,18 @@ def update_facility(facility_id):
 @role_required(['Super Admin'])
 def delete_facility(facility_id):
     facility = BuildingFacility.query.get_or_404(facility_id)
+    current_user = User.query.get(get_jwt_identity())
     db.session.delete(facility)
     db.session.commit()
+    log_campus_activity(
+        action='FACILITY_DELETE',
+        campus_id=facility.campus_id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Facility deleted: {facility.facility_name} (id={facility.id})',
+        old_values={'facility_id': facility.id, 'facility_name': facility.facility_name},
+        new_values=None,
+    )
     return jsonify({"msg": "Facility deleted successfully"}), 200
 
 
@@ -696,4 +856,13 @@ def verify_facility(facility_id):
     facility.rejection_reason = data.get('rejection_reason') if status == 'Rejected' else None
     facility.last_verification_update = datetime.utcnow()
     db.session.commit()
+    log_verification_activity(
+        action='FACILITY_VERIFY',
+        campus_id=facility.campus_id,
+        entity_type='Facility',
+        entity_id=facility.id,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Facility verification: {facility.facility_name} -> {status}',
+    )
     return jsonify({"msg": f"Facility {status.lower()}", "verification_status": facility.verification_status}), 200

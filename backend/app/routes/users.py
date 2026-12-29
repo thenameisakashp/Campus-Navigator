@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from backend.app import db
 from backend.app.models.user import User, Role
+from backend.app.services.audit_service import log_user_activity, log_action
 from backend.app.routes.auth import role_required
 from sqlalchemy import or_
 
@@ -83,6 +84,15 @@ def update_user(user_id):
     user = User.query.get_or_404(user_id)
     data = request.get_json() or {}
 
+    # Capture old values before modification
+    old_values = {
+        'full_name': user.full_name,
+        'email': user.email,
+        'username': user.username,
+        'role': user.role.name if user.role else None,
+        'is_active': user.is_active,
+    }
+
     # Prevent self-modification of role
     if user.id == current_user.id and 'role' in data:
         return jsonify({"msg": "Cannot modify your own role"}), 403
@@ -110,6 +120,23 @@ def update_user(user_id):
             return jsonify({"msg": "Invalid role"}), 400
         user.role_id = role.id
 
+    db.session.commit()
+    new_values = {
+        'full_name': user.full_name,
+        'email': user.email,
+        'username': user.username,
+        'role': user.role.name if user.role else None,
+        'is_active': user.is_active,
+    }
+    log_user_activity(
+        action='USER_UPDATE',
+        user=current_user,
+        target_user=user,
+        status='SUCCESS',
+        description=f'User updated: {user.email}',
+        old_values=old_values,
+        new_values=new_values,
+    )
     db.session.commit()
     return jsonify({
         'id': user.id,
@@ -148,6 +175,16 @@ def toggle_user_status(user_id):
         user.is_active = not user.is_active
 
     db.session.commit()
+    log_user_activity(
+        action='USER_TOGGLE_STATUS',
+        user=current_user,
+        target_user=user,
+        status='SUCCESS',
+        description=f'User status toggled: {user.email} -> {"active" if user.is_active else "inactive"}',
+        old_values={'is_active': not user.is_active},
+        new_values={'is_active': user.is_active},
+    )
+    db.session.commit()
     return jsonify({'id': user.id, 'is_active': user.is_active}), 200
 
 @users_bp.route('/<int:user_id>', methods=['DELETE'])
@@ -166,6 +203,21 @@ def delete_user(user_id):
             return jsonify({"msg": "Cannot delete the last active Super Admin"}), 403
 
     db.session.delete(user)
+    db.session.commit()
+    log_user_activity(
+        action='USER_DELETE',
+        user=current_user,
+        target_user=user,
+        status='SUCCESS',
+        description=f'User deleted: {user.email}',
+        old_values={
+            'id': user.id,
+            'username': user.username,
+            'email': user.email,
+            'role': user.role.name if user.role else None,
+        },
+        new_values=None,
+    )
     db.session.commit()
     return jsonify({"msg": "User deleted successfully"}), 200
 

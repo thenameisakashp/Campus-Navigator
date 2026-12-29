@@ -28,6 +28,7 @@ def create_app(config_class=Config):
     from backend.app.routes.buildings import buildings_bp
     from backend.app.routes.dashboard import dashboard_bp
     from backend.app.routes.analytics import analytics_bp
+    from backend.app.routes.audit import audit_bp
     from backend.app.routes.gallery import gallery_bp
     from backend.app.routes.notifications import notifications_bp
 
@@ -37,6 +38,7 @@ def create_app(config_class=Config):
     app.register_blueprint(buildings_bp, url_prefix='/api/v1')
     app.register_blueprint(dashboard_bp, url_prefix='/api')
     app.register_blueprint(analytics_bp, url_prefix='/api')
+    app.register_blueprint(audit_bp, url_prefix='/api')
     app.register_blueprint(locations_bp, url_prefix='/api/locations')
     app.register_blueprint(events_bp, url_prefix='/api/events')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')

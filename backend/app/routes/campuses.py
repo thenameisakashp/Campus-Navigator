@@ -3,6 +3,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from backend.app import db
 from backend.app.models.location import Campus, CampusAdmin
 from backend.app.models.user import User, Role
+from backend.app.services.audit_service import log_campus_activity
 from backend.app.routes.auth import role_required
 from sqlalchemy import or_
 
@@ -116,6 +117,7 @@ def create_campus():
         return jsonify({"msg": "Coordinates out of range"}), 400
 
     current_user_id = get_jwt_identity()
+    current_user = User.query.get(current_user_id)
     campus = Campus(
         name=data['name'],
         short_name=data['short_name'],
@@ -139,6 +141,14 @@ def create_campus():
     )
     db.session.add(campus)
     db.session.commit()
+    log_campus_activity(
+        action='CAMPUS_CREATE',
+        campus=campus,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Campus created: {campus.name}',
+    )
+    db.session.commit()
 
     return jsonify({
         'id': campus.id,
@@ -161,6 +171,14 @@ def update_campus(campus_id):
             return jsonify({"msg": "Forbidden"}), 403
 
     data = request.get_json() or {}
+
+    # Capture old values before modification
+    old_values = {
+        'name': campus.name,
+        'short_name': campus.short_name,
+        'description': campus.description,
+        'is_active': campus.is_active,
+    }
 
     if 'name' in data: campus.name = data['name']
     if 'short_name' in data:
@@ -193,6 +211,22 @@ def update_campus(campus_id):
     if 'is_active' in data: campus.is_active = bool(data['is_active'])
 
     db.session.commit()
+    new_values = {
+        'name': campus.name,
+        'short_name': campus.short_name,
+        'description': campus.description,
+        'is_active': campus.is_active,
+    }
+    log_campus_activity(
+        action='CAMPUS_UPDATE',
+        campus=campus,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Campus updated: {campus.name}',
+        old_values=old_values,
+        new_values=new_values,
+    )
+    db.session.commit()
     return jsonify({"msg": "Campus updated successfully"}), 200
 
 @campuses_bp.route('/<int:campus_id>/status', methods=['PATCH'])
@@ -213,6 +247,16 @@ def toggle_campus_status(campus_id):
         campus.is_active = not campus.is_active
 
     db.session.commit()
+    log_campus_activity(
+        action='CAMPUS_TOGGLE_STATUS',
+        campus=campus,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Campus status toggled: {campus.name}',
+        old_values={'is_active': not campus.is_active},
+        new_values={'is_active': campus.is_active},
+    )
+    db.session.commit()
     return jsonify({'id': campus.id, 'is_active': campus.is_active}), 200
 
 @campuses_bp.route('/<int:campus_id>', methods=['DELETE'])
@@ -225,6 +269,16 @@ def delete_campus(campus_id):
         return jsonify({"msg": "Cannot delete campus with existing locations. Deactivate instead."}), 400
 
     db.session.delete(campus)
+    db.session.commit()
+    log_campus_activity(
+        action='CAMPUS_DELETE',
+        campus=campus,
+        user=current_user,
+        status='SUCCESS',
+        description=f'Campus deleted: {campus.name}',
+        old_values={'id': campus.id, 'name': campus.name, 'short_name': campus.short_name},
+        new_values=None,
+    )
     db.session.commit()
     return jsonify({"msg": "Campus deleted successfully"}), 200
 
@@ -293,6 +347,16 @@ def assign_administrator(campus_id):
     if user not in campus.administrators:
         campus.administrators.append(user)
         db.session.commit()
+        log_campus_activity(
+            action='CAMPUS_ADMIN_ASSIGN',
+            campus=campus,
+            user=current_user,
+            status='SUCCESS',
+            description=f'Administrator assigned: {user.email} to {campus.name}',
+            old_values=None,
+            new_values={'user_id': user.id, 'user_email': user.email},
+        )
+        db.session.commit()
 
     return jsonify({"msg": "Administrator assigned successfully"}), 200
 
@@ -304,6 +368,16 @@ def remove_administrator(campus_id, user_id):
 
     if user in campus.administrators:
         campus.administrators.remove(user)
+        db.session.commit()
+        log_campus_activity(
+            action='CAMPUS_ADMIN_REMOVE',
+            campus=campus,
+            user=current_user,
+            status='SUCCESS',
+            description=f'Administrator removed: {user.email} from {campus.name}',
+            old_values={'user_id': user.id, 'user_email': user.email},
+            new_values=None,
+        )
         db.session.commit()
 
     return jsonify({"msg": "Administrator removed successfully"}), 200
