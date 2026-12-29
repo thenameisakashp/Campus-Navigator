@@ -127,9 +127,13 @@ def login():
         db.session.commit()
         return jsonify(access_token=access_token, refresh_token=refresh_token, user=user.to_dict()), 200
     # Log failed authentication attempt
+    try:
+        failed_user_id = get_jwt_identity()
+    except RuntimeError:
+        failed_user_id = None
     log_authentication_event(
         action='AUTH_LOGIN_FAILED',
-        user_id=get_jwt_identity() if get_jwt_identity() else None,
+        user_id=failed_user_id,
         status='FAILURE',
         description=f'Failed login attempt for {identifier or "unknown user"}',
     )

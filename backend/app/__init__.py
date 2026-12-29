@@ -45,4 +45,12 @@ def create_app(config_class=Config):
     app.register_blueprint(gallery_bp, url_prefix='/api/gallery')
     app.register_blueprint(notifications_bp, url_prefix='/api/notifications')
 
+    @app.route('/')
+    def root():
+        return {'application': 'Campus Navigator', 'status': 'running'}, 200
+
+    @app.route('/api/health')
+    def health():
+        return {'status': 'healthy'}, 200
+
     return app

@@ -1,7 +1,8 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { PublicLayout } from './layouts/PublicLayout';
 import { AuthLayout } from './layouts/AuthLayout';
+import { AdminLayout } from './layouts/AdminLayout';
 import { HomePage } from './pages/public/HomePage';
 import { ExplorePage } from './pages/public/ExplorePage';
 import { EventsPage } from './pages/public/EventsPage';
@@ -12,6 +13,8 @@ import { StudentDashboard } from './pages/dashboard/StudentDashboard';
 import { AdminDashboard } from './pages/dashboard/AdminDashboard';
 import { CampusManagementPage } from './pages/admin/CampusManagementPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import AdminAnalyticsPage from './pages/admin/AdminAnalyticsPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { AuditLogsPage } from './pages/admin/AuditLogsPage';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 
@@ -43,6 +46,22 @@ export const App: React.FC = () => {
           path="/dashboard"
         />
 
+        {/* Admin routes wrapped in AdminLayout (SYSTEM sidebar: Dashboard, Analytics, Audit Logs, Settings) */}
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboardPage />} />
+          <Route path="analytics" element={<AdminAnalyticsPage />} />
+          <Route path="audit-logs" element={<AuditLogsPage />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="campuses" element={<CampusManagementPage />} />
+        </Route>
+
         <Route
           element={
             <ProtectedRoute allowedRoles={['admin']}>
@@ -50,33 +69,6 @@ export const App: React.FC = () => {
             </ProtectedRoute>
           }
           path="/admin"
-        />
-
-        <Route
-          element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <CampusManagementPage />
-            </ProtectedRoute>
-          }
-          path="/admin/campuses"
-        />
-
-        <Route
-          element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <AdminDashboardPage />
-            </ProtectedRoute>
-          }
-          path="/admin/dashboard"
-        />
-
-        <Route
-          element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <AuditLogsPage />
-            </ProtectedRoute>
-          }
-          path="/admin/audit-logs"
         />
       </Routes>
     </BrowserRouter>
