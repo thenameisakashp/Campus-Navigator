@@ -12,6 +12,7 @@ import { StudentDashboard } from './pages/dashboard/StudentDashboard';
 import { AdminDashboard } from './pages/dashboard/AdminDashboard';
 import { CampusManagementPage } from './pages/admin/CampusManagementPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AuditLogsPage } from './pages/admin/AuditLogsPage';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 
 export const App: React.FC = () => {
@@ -67,6 +68,15 @@ export const App: React.FC = () => {
             </ProtectedRoute>
           }
           path="/admin/dashboard"
+        />
+
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AuditLogsPage />
+            </ProtectedRoute>
+          }
+          path="/admin/audit-logs"
         />
       </Routes>
     </BrowserRouter>
