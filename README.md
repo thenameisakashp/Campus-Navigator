@@ -36,6 +36,7 @@ PYTHONPATH=. python backend/seed.py
 ```
 
 ## Phase 5 Features
+
 - Campus Events System with real API integration
 - Event registration (register/cancel/seats/deadline enforcement)
 - Campus Memories Gallery (masonry grid, likes, comments)
