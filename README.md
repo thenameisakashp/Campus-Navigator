@@ -35,6 +35,13 @@ Frontend runs on http://localhost:5173
 PYTHONPATH=. python backend/seed.py
 ```
 
+## Phase 6.7 Features
+- **Audit Logging & Admin Activity Monitoring** — append-only logs for authentication events (login/failure/logout/refresh), user management (create/update/toggle/delete), campus management, and all building/floor/room/department/facility mutations with verification logging.
+- Role-based access: Admin/Super Admin can view logs; Admins are campus-scoped; students denied.
+- Sensitive data redaction (passwords/tokens/secrets never stored).
+- Audit endpoints: list, detail, stats, and CSV/xlsx/pdf export.
+- Frontend: Audit Logs page with filters, pagination, details modal, stats, and export (nav: SYSTEM > Audit Logs).
+
 ## Phase 5 Features
 
 - Campus Events System with real API integration
